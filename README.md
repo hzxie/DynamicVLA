@@ -46,7 +46,8 @@ S-Lab, Nanyang Technological University
 ### Pretrained Models
 
 - [DynamicVLA  (trained on DOM)](https://huggingface.co/hzxie/dynamic-vla-DOM)
-
+- [DynamicVLA (trained on LIBERO)](https://huggingface.co/hzxie/dynamic-vla-LIBERO)
+- [DynamicVLA (trained on LIBERO Plus)](https://huggingface.co/hzxie/dynamic-vla-LIBERO-Plus)
 
 ## Installation 📥
 
