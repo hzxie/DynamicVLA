@@ -335,7 +335,8 @@ def _get_object_states(
     for _ in range(container_cfg["n_containers"]):
         _state = None
         while _state is None and container_candidates:
-            _container = copy.deepcopy(random.choice(container_candidates))
+            _candidate = random.choice(container_candidates)
+            _container = copy.deepcopy(_candidate)
             random_orientation = random.random() < container_cfg.get(
                 "prob_rnd_quat", object_cfg.get("prob_rnd_quat", 0.5)
             )
@@ -347,11 +348,11 @@ def _get_object_states(
             )
             if _state is None:
                 # The container cannot be placed without occlusion
-                container_candidates.remove(_container)
+                container_candidates.remove(_candidate)
 
         # Remove from the candidates to avoid duplication
         if _state is not None:
-            container_candidates.remove(_container)
+            container_candidates.remove(_candidate)
             object_states["containers"].append(
                 {
                     **_container,
