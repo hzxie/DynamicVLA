@@ -94,29 +94,42 @@ def is_object_placed(
     container_projected_size: torch.Tensor,
     tolerance: float = 0.015,
 ) -> torch.Tensor:
-    # Horizonal
-    container_relative_size = container_projected_size / 2 + tolerance
+    container_relative_size = container_projected_size / 2
     container_axis_lengths = torch.norm(container_relative_size, dim=2)
     container_axis_dirs = container_relative_size / container_axis_lengths.unsqueeze(2)
+    # The container axis closest to the vertical is its "up" axis, and the other two
+    # span its footprint. Therefore, containers lying on their side are also handled.
+    up_axis = torch.argmax(torch.abs(container_axis_dirs[:, :, 2]), dim=1)
+    is_footprint_axis = torch.ones_like(container_axis_lengths, dtype=torch.bool)
+    is_footprint_axis.scatter_(1, up_axis.unsqueeze(1), False)
 
+    # Horizonal: the object center lies within the footprint of the container.
+    # NOTE: No tolerance here. It was needed when the lowest bbox corner of the object
+    # was checked (94725a4), but the object center never sticks out of the container.
     object_container_rela = object_position - container_position
     object_container_projections = torch.matmul(
         container_axis_dirs, object_container_rela.unsqueeze(-1)
     ).squeeze(-1)
-
-    object_container_projections_xy = object_container_projections[:, :2]
-    container_axis_lengths_xy = container_axis_lengths[:, :2]
     is_horizonal_in_container = torch.all(
-        torch.abs(object_container_projections_xy) <= container_axis_lengths_xy, dim=1
+        torch.logical_or(
+            torch.abs(object_container_projections) <= container_axis_lengths,
+            ~is_footprint_axis,
+        ),
+        dim=1,
     )
 
-    # Vertical
+    # Vertical: the object bottom is not higher than the container top.
+    # NOTE: There is no lower bound, as objects may tunnel through the container
+    # bottom. The slack of 3 * tolerance above the top is kept from the original
+    # implementation (which added the tolerance to each axis of the container).
     object_relative_size = object_projected_size / 2
     object_lowest_z = object_position[:, 2] - torch.sum(
         torch.abs(object_relative_size[:, :, 2]), dim=1
     )
-    container_highest_z = container_position[:, 2] + torch.sum(
-        torch.abs(container_relative_size[:, :, 2]), dim=1
+    container_highest_z = (
+        container_position[:, 2]
+        + torch.sum(torch.abs(container_relative_size[:, :, 2]), dim=1)
+        + 3 * tolerance
     )
     is_vertical_in_container = object_lowest_z <= container_highest_z
 
