@@ -16,5 +16,5 @@ timm
 torch
 torchvision
 tqdm
-transformers==5.10.1
+transformers==5.25.0
 wandb
